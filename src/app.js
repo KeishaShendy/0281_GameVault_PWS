@@ -3,6 +3,7 @@ const cors = require('cors');
 const { sequelize } = require('../models');
 const { sendSuccess, sendError } = require('../utils/responseHelper');
 const errorHandler = require('../middlewares/errorHandler');
+const authRoutes = require('../routes/authRoutes');
 
 const app = express();
 
@@ -32,7 +33,7 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Route modul akan didaftarkan mulai Commit #10
+app.use('/api/auth', authRoutes);
 
 app.use((req, res) => {
   return sendError(
