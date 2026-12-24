@@ -148,8 +148,110 @@ const createGame = async (req, res, next) => {
   }
 };
 
+const updateGame = async (req, res, next) => {
+  try {
+    const gameId = parsePositiveIntId(req.params.id);
+    if (!gameId) {
+      return sendError(res, 400, 'Parameter id game harus berupa bilangan bulat positif.');
+    }
+
+    const validation = validateGamePayload(req.body);
+    if (!validation.isValid) {
+      return sendError(
+        res,
+        400,
+        'Validasi pembaruan game gagal.',
+        validation.errors
+      );
+    }
+
+    const game = await Game.findByPk(gameId);
+    if (!game) {
+      return sendError(res, 404, 'Judul game tidak ditemukan.');
+    }
+
+    const { genre_id, title, platform, release_year, developer, synopsis } =
+      validation.data;
+
+    const genreExists = await Genre.findByPk(genre_id);
+    if (!genreExists) {
+      return sendError(res, 400, `Genre dengan id ${genre_id} tidak ditemukan.`);
+    }
+
+    const duplicate = await Game.findOne({
+      where: {
+        id: { [Op.ne]: gameId },
+        title: { [Op.iLike]: title },
+        platform: { [Op.iLike]: platform },
+      },
+    });
+    if (duplicate) {
+      return sendError(
+        res,
+        409,
+        `Game '${title}' untuk platform '${platform}' sudah terdaftar.`
+      );
+    }
+
+    await game.update({
+      genre_id,
+      title,
+      platform,
+      release_year,
+      developer,
+      synopsis,
+    });
+
+    const updated = await Game.findByPk(gameId, {
+      include: [{ model: Genre, as: 'genre', attributes: ['id', 'name'] }],
+    });
+
+    return sendSuccess(
+      res,
+      200,
+      'Data judul game berhasil diperbarui.',
+      formatGameResponse(updated)
+    );
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const deleteGame = async (req, res, next) => {
+  try {
+    const gameId = parsePositiveIntId(req.params.id);
+    if (!gameId) {
+      return sendError(res, 400, 'Parameter id game harus berupa bilangan bulat positif.');
+    }
+
+    const game = await Game.findByPk(gameId);
+    if (!game) {
+      return sendError(res, 404, 'Judul game tidak ditemukan.');
+    }
+
+    // REQ-26: Tolak 409 Conflict jika game masih dirujuk tabel journals (ON DELETE RESTRICT)
+    const referencedJournalsCount = await Journal.count({
+      where: { game_id: gameId },
+    });
+    if (referencedJournalsCount > 0) {
+      return sendError(
+        res,
+        409,
+        `Judul game tidak dapat dihapus karena masih diulas pada ${referencedJournalsCount} jurnal.`
+      );
+    }
+
+    await game.destroy();
+    return sendSuccess(res, 200, 'Judul game berhasil dihapus.', null);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   getAllGames,
   getGameById,
   createGame,
+  updateGame,
+  deleteGame,
 };
