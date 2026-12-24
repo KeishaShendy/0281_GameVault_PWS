@@ -4,7 +4,6 @@ const { verifyToken, requireRole } = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
-// CRUDS 5 khusus peran GAMER (isolasi per journals_user_<user_id>/)
 router.get('/', verifyToken, requireRole('GAMER'), recapController.getAllRecaps);
 router.get(
   '/:filename',
@@ -13,5 +12,17 @@ router.get(
   recapController.getRecapByName
 );
 router.post('/', verifyToken, requireRole('GAMER'), recapController.createRecap);
+router.put(
+  '/:filename',
+  verifyToken,
+  requireRole('GAMER'),
+  recapController.updateRecap
+);
+router.delete(
+  '/:filename',
+  verifyToken,
+  requireRole('GAMER'),
+  recapController.deleteRecap
+);
 
 module.exports = router;

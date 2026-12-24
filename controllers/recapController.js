@@ -226,8 +226,164 @@ const getRecapByName = async (req, res, next) => {
   }
 };
 
+const updateRecap = async (req, res, next) => {
+  try {
+    const paramCheck = sanitizeAndValidateFileName(req.params.filename);
+    if (!paramCheck.isValid) {
+      return sendError(res, 400, paramCheck.error);
+    }
+
+    const validation = validateUpdateRecap(req.body);
+    if (!validation.isValid) {
+      return sendError(
+        res,
+        400,
+        'Validasi pembaruan berkas rekap gagal.',
+        validation.errors
+      );
+    }
+
+    const existingFiles = await listUserRecapFiles(req.user.id);
+    const currentFile = existingFiles.find(
+      (f) => f.name.toLowerCase() === paramCheck.fileName.toLowerCase()
+    );
+
+    if (!currentFile) {
+      return sendError(
+        res,
+        404,
+        `Berkas rekap '${paramCheck.fileName}' tidak ditemukan.`
+      );
+    }
+
+    const folder = getUserFolder(req.user.id);
+    const oldPath = `${folder}/${currentFile.name}`;
+    const targetFileName = validation.data.new_file_name || currentFile.name;
+    const isRenaming =
+      targetFileName.toLowerCase() !== currentFile.name.toLowerCase();
+
+    if (isRenaming) {
+      const targetExists = existingFiles.some(
+        (f) => f.name.toLowerCase() === targetFileName.toLowerCase()
+      );
+      if (targetExists) {
+        return sendError(
+          res,
+          409,
+          `Nama tujuan '${targetFileName}' sudah digunakan oleh berkas lain.`
+        );
+      }
+    }
+
+    const supabase = getSupabaseClient();
+    const bucket = getRecapBucket();
+    const newPath = `${folder}/${targetFileName}`;
+    let finalContent = validation.data.content;
+
+    if (isRenaming && finalContent === undefined) {
+      const { error: moveError } = await supabase.storage
+        .from(bucket)
+        .move(oldPath, newPath);
+      if (moveError) {
+        return sendError(res, 500, 'Gagal mengubah nama berkas rekap.', [
+          moveError.message,
+        ]);
+      }
+
+      const { data: downloaded } = await supabase.storage
+        .from(bucket)
+        .download(newPath);
+      finalContent = downloaded ? await downloaded.text() : '';
+    } else if (isRenaming && finalContent !== undefined) {
+      const buffer = Buffer.from(finalContent, 'utf-8');
+      const { error: uploadError } = await supabase.storage
+        .from(bucket)
+        .upload(newPath, buffer, {
+          contentType: 'text/plain; charset=utf-8',
+          upsert: false,
+        });
+      if (uploadError) {
+        return sendError(res, 500, 'Gagal menyimpan berkas rekap baru.', [
+          uploadError.message,
+        ]);
+      }
+      await supabase.storage.from(bucket).remove([oldPath]);
+    } else {
+      const buffer = Buffer.from(finalContent, 'utf-8');
+      const { error: overwriteError } = await supabase.storage
+        .from(bucket)
+        .upload(oldPath, buffer, {
+          contentType: 'text/plain; charset=utf-8',
+          upsert: true,
+        });
+      if (overwriteError) {
+        return sendError(res, 500, 'Gagal memperbarui isi berkas rekap.', [
+          overwriteError.message,
+        ]);
+      }
+    }
+
+    return sendSuccess(
+      res,
+      200,
+      'Berkas rekap berhasil diperbarui tanpa mengubah data jurnal di database.',
+      {
+        file_name: targetFileName,
+        size_bytes: Buffer.byteLength(finalContent, 'utf-8'),
+        content: finalContent,
+      }
+    );
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const deleteRecap = async (req, res, next) => {
+  try {
+    const paramCheck = sanitizeAndValidateFileName(req.params.filename);
+    if (!paramCheck.isValid) {
+      return sendError(res, 400, paramCheck.error);
+    }
+
+    const existingFiles = await listUserRecapFiles(req.user.id);
+    const currentFile = existingFiles.find(
+      (f) => f.name.toLowerCase() === paramCheck.fileName.toLowerCase()
+    );
+
+    if (!currentFile) {
+      return sendError(
+        res,
+        404,
+        `Berkas rekap '${paramCheck.fileName}' tidak ditemukan.`
+      );
+    }
+
+    const supabase = getSupabaseClient();
+    const bucket = getRecapBucket();
+    const filePath = `${getUserFolder(req.user.id)}/${currentFile.name}`;
+
+    const { error } = await supabase.storage.from(bucket).remove([filePath]);
+    if (error) {
+      return sendError(res, 500, 'Gagal menghapus berkas rekap.', [
+        error.message,
+      ]);
+    }
+
+    return sendSuccess(
+      res,
+      200,
+      'Berkas rekap berhasil dihapus tanpa memengaruhi data jurnal di database.',
+      null
+    );
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   createRecap,
   getAllRecaps,
   getRecapByName,
+  updateRecap,
+  deleteRecap,
 };
