@@ -3,13 +3,36 @@ const cors = require('cors');
 const { sequelize } = require('../models');
 const { sendSuccess, sendError } = require('../utils/responseHelper');
 const errorHandler = require('../middlewares/errorHandler');
+
 const authRoutes = require('../routes/authRoutes');
 const userRoutes = require('../routes/userRoutes');
+const genreRoutes = require('../routes/genreRoutes');
+const gameRoutes = require('../routes/gameRoutes');
+const journalRoutes = require('../routes/journalRoutes');
+const recapRoutes = require('../routes/recapRoutes');
+
 const app = express();
 
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+const allowedOrigins = (process.env.CORS_ORIGIN || '*')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, true);
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
+
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 app.get('/', (req, res) => {
   return sendSuccess(res, 200, 'Selamat datang di GameVault REST API (PWS).', {
@@ -35,6 +58,10 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/genres', genreRoutes);
+app.use('/api/games', gameRoutes);
+app.use('/api/journals', journalRoutes);
+app.use('/api/recaps', recapRoutes);
 
 app.use((req, res) => {
   return sendError(
