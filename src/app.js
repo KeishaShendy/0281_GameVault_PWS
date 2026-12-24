@@ -4,7 +4,7 @@ const { sequelize } = require('../models');
 const { sendSuccess, sendError } = require('../utils/responseHelper');
 const errorHandler = require('../middlewares/errorHandler');
 const authRoutes = require('../routes/authRoutes');
-
+const userRoutes = require('../routes/userRoutes');
 const app = express();
 
 app.use(cors());
@@ -34,6 +34,7 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 
 app.use((req, res) => {
   return sendError(
