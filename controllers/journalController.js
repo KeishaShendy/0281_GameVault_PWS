@@ -188,8 +188,98 @@ const createJournal = async (req, res, next) => {
   }
 };
 
+const updateJournal = async (req, res, next) => {
+  try {
+    const journalId = parsePositiveIntId(req.params.id);
+    if (!journalId) {
+      return sendError(res, 400, 'Parameter id jurnal harus berupa bilangan bulat positif.');
+    }
+
+    const journal = await Journal.findByPk(journalId);
+    if (!journal) {
+      return sendError(res, 404, 'Entri jurnal tidak ditemukan.');
+    }
+
+    if (journal.user_id !== req.user.id) {
+      return sendError(
+        res,
+        403,
+        'Akses ditolak. Anda hanya diperbolehkan menyunting jurnal milik sendiri.'
+      );
+    }
+
+    const validation = validateJournalPayload(req.body, {
+      requireGameId: false,
+    });
+    if (!validation.isValid) {
+      return sendError(
+        res,
+        400,
+        'Validasi pembaruan jurnal gagal.',
+        validation.errors
+      );
+    }
+
+    if (validation.data.game_id) {
+      const gameExists = await Game.findByPk(validation.data.game_id);
+      if (!gameExists) {
+        return sendError(
+          res,
+          400,
+          `Game dengan id ${validation.data.game_id} tidak ditemukan di katalog.`
+        );
+      }
+    }
+
+    await journal.update(validation.data);
+
+    const updated = await Journal.findByPk(journalId, {
+      include: journalIncludes,
+    });
+
+    return sendSuccess(
+      res,
+      200,
+      'Entri jurnal berhasil diperbarui.',
+      formatJournalResponse(updated)
+    );
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const deleteJournal = async (req, res, next) => {
+  try {
+    const journalId = parsePositiveIntId(req.params.id);
+    if (!journalId) {
+      return sendError(res, 400, 'Parameter id jurnal harus berupa bilangan bulat positif.');
+    }
+
+    const journal = await Journal.findByPk(journalId);
+    if (!journal) {
+      return sendError(res, 404, 'Entri jurnal tidak ditemukan.');
+    }
+
+    // REQ-32 & REQ-34: Gamer hanya boleh hapus milik sendiri; Admin boleh moderasi
+    if (req.user.role === 'GAMER' && journal.user_id !== req.user.id) {
+      return sendError(
+        res,
+        403,
+        'Akses ditolak. Anda hanya dapat menghapus jurnal milik sendiri.'
+      );
+    }
+
+    await journal.destroy();
+    return sendSuccess(res, 200, 'Entri jurnal berhasil dihapus.', null);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   getAllJournals,
   getJournalById,
   createJournal,
+  updateJournal,
+  deleteJournal,
 };
