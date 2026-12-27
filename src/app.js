@@ -10,7 +10,7 @@ const genreRoutes = require('../routes/genreRoutes');
 const gameRoutes = require('../routes/gameRoutes');
 const journalRoutes = require('../routes/journalRoutes');
 const recapRoutes = require('../routes/recapRoutes');
-
+const { buildSwaggerSpec, renderSwaggerHtml } = require('../docs/swagger');
 const app = express();
 
 const allowedOrigins = (process.env.CORS_ORIGIN || '*')
@@ -41,6 +41,16 @@ app.get('/', (req, res) => {
     docs: '/api-docs',
     health: '/api/health',
   });
+});
+
+app.get('/api-docs.json', (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  return res.status(200).json(buildSwaggerSpec());
+});
+
+app.get(['/api-docs', '/api-docs/'], (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  return res.status(200).send(renderSwaggerHtml());
 });
 
 app.get('/api/health', async (req, res) => {
