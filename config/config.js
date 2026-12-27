@@ -24,10 +24,11 @@ const baseConfig = {
     updatedAt: 'updated_at',
   },
   pool: {
-    max: process.env.NODE_ENV === 'production' ? 5 : 10,
+    max: process.env.NODE_ENV === 'production' ? 2 : 10,
     min: 0,
     acquire: 30000,
-    idle: 10000,
+    idle: 5000,
+    evict: 5000,
   },
 };
 
