@@ -91,12 +91,14 @@ const updateMyProfile = async (req, res, next) => {
 
     return sendSuccess(res, 200, 'Profil berhasil diperbarui.', {
       ...user.toSafeJSON(),
+      relogin: reloginRequired,
       relogin_required: reloginRequired,
     });
   } catch (error) {
     return next(error);
   }
 };
+
 const getAllUsers = async (req, res, next) => {
   try {
     const search =
@@ -127,7 +129,11 @@ const getUserById = async (req, res, next) => {
   try {
     const userId = parsePositiveIntId(req.params.id);
     if (!userId) {
-      return sendError(res, 400, 'Parameter id pengguna harus berupa bilangan bulat positif.');
+      return sendError(
+        res,
+        400,
+        'Parameter id pengguna harus berupa bilangan bulat positif.'
+      );
     }
 
     const user = await User.findByPk(userId, {
@@ -195,7 +201,11 @@ const updateUser = async (req, res, next) => {
   try {
     const userId = parsePositiveIntId(req.params.id);
     if (!userId) {
-      return sendError(res, 400, 'Parameter id pengguna harus berupa bilangan bulat positif.');
+      return sendError(
+        res,
+        400,
+        'Parameter id pengguna harus berupa bilangan bulat positif.'
+      );
     }
 
     const validation = validateUpdateUserByAdmin(req.body);
@@ -267,7 +277,11 @@ const deleteUser = async (req, res, next) => {
   try {
     const userId = parsePositiveIntId(req.params.id);
     if (!userId) {
-      return sendError(res, 400, 'Parameter id pengguna harus berupa bilangan bulat positif.');
+      return sendError(
+        res,
+        400,
+        'Parameter id pengguna harus berupa bilangan bulat positif.'
+      );
     }
 
     // REQ-16: Admin dilarang menghapus akun miliknya sendiri
