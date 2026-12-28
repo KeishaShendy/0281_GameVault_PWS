@@ -7,8 +7,8 @@ Backend REST API untuk aplikasi **GameVault** (Jurnal & Manajemen Koleksi Video 
 - **Repository GitHub:** https://github.com/KeishaShendy/0281_GameVault_PWS
 - **Live API (Vercel):** https://0281-game-vault-pws.vercel.app
 - **Swagger UI Online:** https://0281-game-vault-pws.vercel.app/api-docs
-- **ERD (Google Docs):** `https://docs.google.com/document/d/1xPM9MBuLiQ4eElCNuChDl4aZDWUZOsOaZiELhPMdyUU/edit?usp=sharing`
-- **Use Case Diagram (Google Docs):** `https://docs.google.com/document/d/1xPM9MBuLiQ4eElCNuChDl4aZDWUZOsOaZiELhPMdyUU/edit?usp=sharing`
+- **ERD (Google Docs):** https://docs.google.com/document/d/1xPM9MBuLiQ4eElCNuChDl4aZDWUZOsOaZiELhPMdyUU/edit?usp=sharing
+- **Use Case Diagram (Google Docs):** https://docs.google.com/document/d/1xPM9MBuLiQ4eElCNuChDl4aZDWUZOsOaZiELhPMdyUU/edit?usp=sharing
 
 ---
 
@@ -116,7 +116,7 @@ Dokumentasi interaktif OpenAPI 3.0.3 dimuat menggunakan aset CDN agar tampil pen
    - **Sebagai ADMIN:** login ulang dengan akun Admin, perbarui token di **Authorize**, lalu uji `GET /api/users?search=shendy` (`200`), proteksi hapus akun sendiri `DELETE /api/users/1` (`403`), proteksi FK `DELETE /api/genres/1` (`409 Conflict`), serta penolakan edit jurnal milik Gamer pada `PUT /api/journals/1` (`403`).
    - **Uji Refresh Token Rotation & Reuse Detection:** jalankan `POST /api/auth/refresh` dengan `refresh_token` aktif (`200`), lalu kirim ulang `refresh_token` lama yang sama (`401 Unauthorized` — seluruh `session_family_id` dicabut).
 
-### Bukti Screenshot Pengujian Online (Vercel & Swagger UI)
+### Bukti Screenshot Pengujian Online (Vercel, Swagger UI & Postman)
 
 | No | Pengujian | Bukti Tangkapan Layar |
 | :---: | :--- | :--- |
@@ -181,7 +181,7 @@ Dokumentasi interaktif OpenAPI 3.0.3 dimuat menggunakan aset CDN agar tampil pen
 | CRUDS 4: Journals | `/api/journals`, `/api/journals/:id` | `GET` (Auth), `POST`/`PUT` (`GAMER`), `DELETE` (`GAMER`/`ADMIN`) | Auth / RBAC |
 | CRUDS 5: Recaps | `/api/recaps`, `/api/recaps/:filename` | `GET`, `POST`, `PUT`, `DELETE` | `GAMER` |
 
-## Struktur Proyek & Progress (30 Commit Bertahap)
+## Struktur Proyek & Progress (5 Tahap — 30 Commit Bertahap)
 
 ```text
 0281_GameVault_PWS/
@@ -201,6 +201,8 @@ Dokumentasi interaktif OpenAPI 3.0.3 dimuat menggunakan aset CDN agar tampil pen
 └── README.md
 ```
 
-- **Tahap 1 (Commit #1 – #11):** Fondasi proyek, koneksi Supabase PostgreSQL SSL, 5 model Sequelize + relasi, seeder, Express modular, `/api/health`, serta Auth JWT + Atomic Refresh Token Rotation + RBAC.
-- **Tahap 2 (Commit #12 – #21):** Implementasi penuh 5 fitur CRUDS (`Users`, `Genres`, `Games`, `Journals`, dan `Recaps` `.txt` via Supabase Storage) + hardening error handler Sequelize & CORS.
-- **Tahap 3 (Commit #22 – #30):** Dokumentasi Swagger/OpenAPI 3.0 (CDN), deployment serverless Vercel, penyelarasan flag `relogin`, penulisan `README.md`, screenshot pengujian online, serta finalisasi tautan ERD & Use Case Google Docs.
+- **Tahap 1 — 22 Desember 2026 (Commit #1):** Inisialisasi struktur proyek awal (`package.json`, `.gitignore`, dan `.env.example`).
+- **Tahap 2 — 23 Desember 2026 (Commit #2 – #11):** Konfigurasi Sequelize PostgreSQL SSL Supabase, `responseHelper` & global error handler, definisi 5 model Sequelize beserta relasi dan seeder awal, entry point Express modular + `/api/health`, serta sistem autentikasi penuh (JWT HS256, opaque refresh token SHA-256, middleware `verifyToken` & RBAC, register/login, rotasi refresh token atomik, *reuse detection*, dan logout).
+- **Tahap 3 — 24 Desember 2026 (Commit #12 – #21):** Implementasi lengkap 5 fitur CRUDS (`CRUDS 1 Users` + profil `/api/users/me`, `CRUDS 2 Genres` + proteksi FK `409`, `CRUDS 3 Games` + search/filter & FK `409`, `CRUDS 4 Journals` + ownership/moderasi, dan `CRUDS 5 Recaps` `.txt` via Supabase Storage) serta *hardening* global error handler Sequelize dan konfigurasi CORS dinamis.
+- **Tahap 4 — 27 Desember 2026 (Commit #22 – #29):** Dokumentasi penuh OpenAPI 3.0 & Swagger UI CDN untuk seluruh modul (System, Auth, CRUDS 1–5), konfigurasi deployment serverless Vercel dan optimasi pool Supabase, penyelarasan flag `relogin` pada `PUT /api/users/me` sesuai SRS v1.3, serta penulisan draf awal `README.md`.
+- **Tahap 5 — 28 Desember 2026 (Commit #30):** Penambahan 8 bukti tangkapan layar pengujian online (`docs/screenshots`), finalisasi tautan aktif ERD & Use Case Google Docs, serta perapian akhir dokumentasi `README.md`.
